@@ -1,0 +1,31 @@
+
+name: Build Modulor
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - run: powershell -ExecutionPolicy Bypass -File tools/package-windows.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Modulor-Windows
+          path: dist/Modulor-Windows.zip
