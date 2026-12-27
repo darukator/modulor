@@ -445,7 +445,7 @@ async function openTimelinePath(path) {
 }
 async function browse(tiles) {
   const d = modal(), g = d.firstChild; d.style.width = 'min(' + (tiles ? 960 : 720) + 'px,calc(100% - 28px))';
-  g.innerHTML = `<div class="row"><h2 style="margin:0">${tiles ? 'Libreria moduli' : 'Libreria timeline'}</h2><span class="sp"></span><button class="b" data-a="file">Sfoglia…</button><button class="b" data-a="no">Chiudi</button></div><div class="tll"></div>`;
+  g.innerHTML = `<div class="row"><h2 style="margin:0">${tiles ? 'Libreria moduli' : 'Libreria timeline'}</h2><span class="sp"></span><button class="b" data-a="dir">Mostra cartella</button><button class="b" data-a="no">Chiudi</button></div><div class="tll"></div>`;
   const list = g.querySelector('.tll'), done = () => { d.close(); d.remove(); };
   if (tiles) list.style.cssText = 'grid-template-columns:repeat(auto-fill,minmax(100px,1fr));height:72vh;max-height:72vh;align-content:start';
   d.onclose = () => d.remove();
@@ -503,8 +503,7 @@ async function browse(tiles) {
   g.onclick = async e => {
     shut(); const a = e.target.closest('[data-a]'); if (!a) return;
     if (a.dataset.a === 'no') done();
-    else if (tiles) { done(); $('fi').click(); }
-    else { const p = await dlg.open({ title: 'Apri timeline', filters: [{ name: 'Progetto Modulor', extensions: ['modulor'] }] }); if (p) { done(); openTimelinePath(p); } }
+    else if (LIB && LIB.active) opener.openPath(join(LIB.active, tiles ? 'Tiles' : 'Timelines')).catch(er => fail('Mostra cartella', er));
   };
   d.showModal();
   fill().catch(e => { list.textContent = String(e); });
@@ -570,8 +569,8 @@ function patchSettings() {
   ['kdl', 'kdc'].forEach(i => { const b = $(i); if (b) { const s = b.nextElementSibling; if (s && s.tagName === 'SMALL') s.remove(); b.remove(); } });
   const g = kd.querySelector('.gd');
   const auto = [...g.querySelectorAll('p.kx')].find(p => /Salvataggio automatico/.test(p.textContent));
-  if (auto) auto.innerHTML = '<b>Salvataggio automatico.</b> Ogni modifica a scorciatoie, tonalità, Cursore infinito, rotazioni salvate e transizioni personalizzate viene salvata da sola, mezzo secondo dopo, nella cartella Library/Configurations (l\'indicatore in alto dice se è andata a buon fine). <b>Non</b> vengono salvati da soli il modulo, il pattern e la timeline: usa <i>Salva in libreria</i>, <i>Salva timeline</i> o le esportazioni.';
-  const cl = $('kclr'); if (cl && cl.nextElementSibling) cl.nextElementSibling.textContent = 'Riporta impostazioni, rotazioni salvate e transizioni personalizzate ai valori iniziali e riscrive i file in Library/Configurations. Moduli e timeline salvati non vengono toccati. Il lavoro aperto resta com\'è. Chiede conferma due volte.';
+  if (auto) auto.innerHTML = '<b>Salvataggio automatico.</b> Ogni modifica a scorciatoie, tonalità, Cursore infinito, rotazioni salvate e transizioni personalizzate viene salvata da sola, mezzo secondo dopo, nella cartella Library/Configurations (l\'indicatore in alto dice se è andata a buon fine). <b>Non</b> vengono salvati da soli il modulo, il pattern e la timeline: usa <i>Salva modulo</i>, <i>Salva timeline</i> o le esportazioni.';
+  const cl = $('kclr'); if (cl && cl.nextElementSibling) cl.nextElementSibling.textContent = 'Riporta impostazioni, rotazioni salvate e transizioni personalizzate ai valori iniziali e riscrive i file in Library/Configurations. Moduli e timeline salvati non vengono toccati. Il lavoro aperto resta com\'è.';
   const lib = el('<div id="dlib"></div>'); g.append(el('<hr class="sep">')); g.append(lib); libUI();
   $('ksb').addEventListener('click', async () => { try { LIB = await invoke('library_info'); } catch (e) {} libUI(); });
 }
@@ -584,7 +583,7 @@ function topbar() {
   const tl = el('<span id="dtl" class="split"><button class="b" id="dtopen">Sfoglia libreria</button><button class="b" id="dtsave">Salva timeline</button></span>');
   top.insertBefore(tl, split);
   $('dtopen').onclick = () => browse(false); $('dtsave').onclick = saveTimeline;
-  const ind0 = el('<span id="dsave"></span>'); top.insertBefore(ind0, $('help'));
+  const ind0 = el('<span id="dsave"></span>'); top.insertBefore(ind0, $('savet'));
   ind0.onclick = () => { if (ind0.classList.contains('err')) recover({ reason: 'op' }).then(r => { if (r === true) flush(); }); };
 }
 const DESK = {
