@@ -1,0 +1,16 @@
+{
+  "name": "modulor-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Modulor come app desktop portatile (Tauri)",
+  "scripts": {
+    "sync-ui": "node tools/sync-ui.mjs",
+    "dev": "node tools/sync-ui.mjs && tauri dev",
+    "build:win": "node tools/sync-ui.mjs && tauri build --no-bundle",
+    "build:mac": "node tools/sync-ui.mjs && tauri build --bundles app --target universal-apple-darwin",
+    "icons": "tauri icon tools/icon-source.png"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}
