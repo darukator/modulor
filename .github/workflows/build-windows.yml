@@ -1,31 +1,48 @@
+name: Build Modulor Windows
 
-name: Build Modulor
-
-on:
+'on':
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out source
+        uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
 
-      - uses: Swatinem/rust-cache@v2
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
 
-      - run: npm ci
+      - name: Install Node dependencies
+        run: npm ci
 
-      - run: powershell -ExecutionPolicy Bypass -File tools/package-windows.ps1
+      - name: Build portable Windows package
+        run: powershell -ExecutionPolicy Bypass -File tools/package-windows.ps1
 
-      - uses: actions/upload-artifact@v4
+      - name: Verify package exists
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'dist/Modulor-Windows.zip')) {
+            throw 'The Windows package was not created: dist/Modulor-Windows.zip'
+          }
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v7
         with:
           name: Modulor-Windows
           path: dist/Modulor-Windows.zip
+          if-no-files-found: error
