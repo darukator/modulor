@@ -54,37 +54,3 @@ Esporta timeline". L'SVG importato viene rasterizzato a 1024 px, le immagini all
 
 `window.ModulorLibrary` espone elenco, anteprime, caricamento, rinomina ed eliminazione dei moduli e l'elenco
 delle timeline, pronti per il futuro pannello della libreria.
-
-## Costruire gli ZIP
-
-### Il modo più semplice: GitHub (niente da installare)
-1. Crea un repository su GitHub e caricaci questa cartella.
-2. Scheda **Actions** › **Build Modulor** › **Run workflow**.
-3. Dopo una decina di minuti, in fondo alla pagina dell'esecuzione, sotto **Artifacts**, scarichi
-   `Modulor-Windows` e `Modulor-macOS` (GitHub li consegna dentro uno zip: dentro c'è lo ZIP portatile).
-
-### Su Windows
-Serve una volta sola: [Rust](https://rustup.rs) (installa anche gli strumenti C++ di Visual Studio quando lo chiede),
-[Node.js](https://nodejs.org) 18 o più recente. WebView2 è già in Windows 10/11.
-```
-npm ci
-powershell -ExecutionPolicy Bypass -File tools\package-windows.ps1
-```
-Risultato: `dist\Modulor-Windows.zip` (e `dist\Modulor\` già pronta da provare).
-
-### Su macOS
-Serve una volta sola: `xcode-select --install`, [Rust](https://rustup.rs), [Node.js](https://nodejs.org) 18+.
-```
-npm ci
-bash tools/package-macos.sh
-```
-Risultato: `dist/Modulor-macOS.zip` con `Modulor.app` universale (Intel e Apple Silicon), firmata ad-hoc.
-Per distribuirla senza l'avviso di Gatekeeper serve un account Apple Developer (firma e notarizzazione):
-aggiungi `signingIdentity` in `src-tauri/tauri.conf.json` e le credenziali come descritto nella guida di Tauri.
-
-### Durante lo sviluppo
-`npm run dev` apre l'app con l'editor ricaricabile. Dopo aver cambiato `web/Modulor.html` lancia
-`npm run sync-ui` (lo fanno già gli script di build).
-
-Una build Windows funziona solo su Windows e una macOS solo su macOS: ognuna va costruita sul suo sistema
-(o con il workflow di GitHub, che usa una macchina per ciascuno).
