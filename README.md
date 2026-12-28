@@ -1,90 +1,183 @@
-# Modulor desktop (Tauri)
+# Modulor Desktop
 
-L'editor Modulor come app portatile per Windows e macOS. Il file dell'editor è lo stesso della versione web:
-l'app aggiunge solo ciò che un browser non può fare (cartella Library, salvataggi atomici, timeline `.modulor`,
-finestre di dialogo native).
+**Editor Modulor come applicazione portatile per Windows e macOS**, basata su Tauri.
 
-## Com'è fatto
 
+L'applicazione utilizza lo stesso editor della versione web: `web/Modulor.html` rimane l'unica fonte dell'interfaccia. La versione desktop aggiunge le funzionalità che un browser non può gestire direttamente, tra cui la cartella Library, i salvataggi atomici, le timeline `.modulor` e le finestre di dialogo native.
+
+---
+
+## Indice
+
+- [Installazione](#installazione)
+- [Panoramica del progetto](#panoramica-del-progetto)
+- [Struttura dei file](#struttura-dei-file)
+- [Funzionamento](#funzionamento)
+  - [Library e gestione dei dati](#library-e-gestione-dei-dati)
+  - [Configurazioni](#configurazioni)
+  - [Scritture atomiche](#scritture-atomiche)
+  - [Timeline `.modulor`](#timeline-modulor)
+  - [Chiusura dell'applicazione](#chiusura-dellapplicazione)
+
+---
+
+## Installazione 
+
+Non richiede installazione: lo ZIP contiene già l'applicazione e i file necessari per utilizzarla. È sufficiente estrarre l'archivio e avviare Modulor dalla cartella estratta.
+
+
+---
+
+## Panoramica del progetto
+
+Modulor Desktop distribuisce l'editor come applicazione portatile. L'interfaccia è condivisa con la versione web, ma offre alcune funzionalità in più:
+
+- archiviazione locale dei moduli e delle configurazioni;
+- recupero quando la cartella Library non è accessibile;
+- salvataggi verificati e atomici;
+- apertura, salvataggio ed esportazione delle timeline;
+
+## Struttura dei file
+
+```text
+web/
+└── Modulor.html          editor: unica fonte dell'interfaccia
+
+tools/
+├── sync-ui.mjs           genera ui/index.html da web/Modulor.html
+├── package-windows.ps1   crea il pacchetto portatile per Windows
+└── package-macos.sh      crea il pacchetto portatile per macOS
+
+ui/
+├── desktop.js            ponte tra editor e app desktop
+├── index.html            interfaccia generata
+└── fonts/                Instrument Sans (OFL), disponibile offline
+
+src-tauri/
+└── src/lib.rs            gestione Library, scritture, PNG e archivi .modulor
+
+dist-template/
+└── LEGGIMI.txt           file incluso nello ZIP
+
+.github/
+└── workflows/            build automatica dei pacchetti per Windows e macOS
 ```
-web/Modulor.html        l'editor (unica fonte: per aggiornarlo sostituisci questo file)
-tools/sync-ui.mjs       genera ui/index.html da web/Modulor.html (font locali, avvio dopo desktop.js)
-ui/desktop.js           ponte editor ⇄ app: configurazioni, recupero, libreria, timeline, esportazioni, chiusura
-ui/fonts/               Instrument Sans (OFL), così l'app funziona offline
-src-tauri/src/lib.rs    Rust: posizione della Library, prova di scrittura, scritture atomiche, PNG, archivi .modulor
-dist-template/          LEGGIMI.txt che va nello ZIP
-tools/package-*.{ps1,sh} costruiscono gli ZIP portatili
-.github/workflows/      build automatica dei due ZIP su GitHub
+
+`tools/sync-ui.mjs` genera `ui/index.html` a partire da `web/Modulor.html`, includendo i font locali e l'avvio dopo `desktop.js`.
+
+> [!IMPORTANT]
+> Per aggiornare l'editor, modifica `web/Modulor.html`: è l'unica fonte dell'interfaccia. Poi esegui `npm run sync-ui` per rigenerare `ui/index.html`.
+
+---
+
+## Funzionamento
+
+### Library e gestione dei dati
+
+All'avvio, Rust cerca una cartella `Library` accanto all'applicazione (su macOS, accanto a `Modulor.app`).
+
+Se la cartella è disponibile, crea le sottocartelle:
+
+```text
+Library/
+├── Tiles/
+├── Configurations/
+└── Timelines/
 ```
 
-**Dati.** All'avvio Rust cerca `Library` accanto all'app (su macOS accanto a `Modulor.app`), crea
-`Tiles`, `Configurations`, `Timelines` e prova davvero a scriverci (file di prova poi cancellato). Se non può,
-l'interfaccia mostra la finestra di recupero prima di avviare l'editor: cartella consigliata (cartella dati
-dell'utente: `%APPDATA%\Modulor\Library` su Windows, `~/Library/Application Support/Modulor/Library` su macOS),
-un'altra cartella (provata prima di accettarla), oppure chiudere e spostare tutta la cartella Modulor, sempre con
-`Annulla`. La scelta viene ricordata in `posizione-library.json` nella cartella dati dell'utente. Non c'è mai un
-passaggio silenzioso: se la cartella scelta non è più scrivibile si chiede di nuovo, e per tornare alla Library
-accanto all'app c'è un pulsante nelle Impostazioni.
+L'app prova anche a scrivere realmente nella cartella, creando e poi cancellando un file di test.
 
-**Configurazioni** (`Library/Configurations`): `settings.json`, `rotations.json`, `transitions.json`, ciascuno
-con `format`, `version`, `appVersion`, `savedAt` e un campo `_info` che descrive i contenuti. L'editor legge e
-scrive attraverso `window.MODULOR_STORE` (nel browser è `localStorage`); ogni modifica segna il file come da
-salvare e dopo 500 ms senza altre modifiche viene scritto. Si salva anche quando la finestra perde il fuoco e prima
-di chiudere. Un file illeggibile viene messo da parte (`*.danneggiato-<data>`), uno di una versione più recente
-viene letto ma non sovrascritto. Le future conversioni vanno in `MIGRATE` dentro `desktop.js`.
+Se la scrittura non è possibile, prima di avviare l'editor viene mostrata una finestra di recupero con tre possibilità:
 
-**Scritture atomiche.** Ogni file (configurazioni, moduli, timeline, esportazioni) viene scritto in un temporaneo
-nella stessa cartella, sincronizzato su disco, riletto e verificato (JSON valido, firma PNG, archivio apribile con
-tutte le parti) e solo allora rinominato sopra il vecchio. Se qualcosa fallisce il vecchio file resta com'era,
-il temporaneo viene cancellato, l'interfaccia non dice "salvato" e il lavoro resta in memoria.
+1. **Cartella consigliata:** usa la cartella dati dell'utente.
+   - Windows: `%APPDATA%\Modulor\Library`
+   - macOS: `~/Library/Application Support/Modulor/Library`
+2. **Scegli un'altra cartella:** la cartella viene verificata prima di essere accettata.
+3. **Annulla:** chiude la procedura, così puoi spostare l'intera cartella Modulor.
 
-**Timeline `.modulor`** (ZIP): `manifest.json`, `tile/source.png`, `timeline/frames.json`,
-`preview/thumbnail.png`. `formatVersion` parte da 1: un progetto di una versione più recente viene rifiutato
-con una spiegazione, senza toccare il file; le conversioni dei formati vecchi vanno in `MIGRATE_PROJECT`.
-Le transizioni a scorrimento sono salvate per nome e variante, quelle a maschera con l'ordine completo.
+La scelta viene salvata in `posizione-library.json`, nella cartella dati dell'utente.
 
-**Chiusura.** La X e Cmd+Q passano dall'interfaccia: salva le configurazioni in sospeso (se non riesce propone il
-recupero o "Chiudi senza salvare") e avvisa se il modulo o la timeline non sono stati salvati. Se l'interfaccia
-non risponde, l'app si chiude comunque normalmente.
+Non ci sono cambi di posizione silenziosi: se la cartella selezionata non è più scrivibile, l'app chiede nuovamente dove salvare. Nelle **Impostazioni** è inoltre disponibile un pulsante per tornare alla Library accanto all'applicazione.
 
-**Differenze dalla versione web.** Niente "Scarica HTML" (non serve: si salva da sola). "Salva modulo" e
-"Salva PNG pattern/frames" diventano "Esporta…" con finestre native; in più "Salva in libreria", "Apri / Salva /
-Esporta timeline". L'SVG importato viene rasterizzato a 1024 px, le immagini alla loro risoluzione (fino a
-4096 px), con la trasparenza. F5/Ctrl+R non ricaricano la pagina (si perderebbe il lavoro).
+### Configurazioni
 
-`window.ModulorLibrary` espone elenco, anteprime, caricamento, rinomina ed eliminazione dei moduli e l'elenco
-delle timeline, pronti per il futuro pannello della libreria.
+Le configurazioni sono conservate in `Library/Configurations`:
 
-## Costruire gli ZIP
+| File | Contenuto |
+|---|---|
+| `settings.json` | Impostazioni |
+| `rotations.json` | Rotazioni |
+| `transitions.json` | Transizioni |
 
-### Il modo più semplice: GitHub (niente da installare)
-1. Crea un repository su GitHub e caricaci questa cartella.
-2. Scheda **Actions** › **Build Modulor** › **Run workflow**.
-3. Dopo una decina di minuti, in fondo alla pagina dell'esecuzione, sotto **Artifacts**, scarichi
-   `Modulor-Windows` e `Modulor-macOS` (GitHub li consegna dentro uno zip: dentro c'è lo ZIP portatile).
+Ogni file contiene i campi `format`, `version`, `appVersion`, `savedAt` e `_info`, che descrive il contenuto.
 
-### Su Windows
-Serve una volta sola: [Rust](https://rustup.rs) (installa anche gli strumenti C++ di Visual Studio quando lo chiede),
-[Node.js](https://nodejs.org) 18 o più recente. WebView2 è già in Windows 10/11.
+L'editor legge e scrive i dati tramite `window.MODULOR_STORE`:
+
+- nell'app desktop, i dati vengono gestiti dalla Library;
+- nel browser, viene utilizzato `localStorage`.
+
+Ogni modifica contrassegna il file come da salvare. Dopo **500 ms senza ulteriori modifiche**, il file viene scritto. Il salvataggio avviene anche quando la finestra perde il fuoco e prima della chiusura dell'app.
+
+Gestione dei file non standard:
+
+- un file illeggibile viene messo da parte con un nome del tipo `*.danneggiato-<data>`;
+- un file creato da una versione più recente viene letto, ma non sovrascritto;
+- le future conversioni di formato vanno implementate in `MIGRATE`, dentro `desktop.js`.
+
+### Scritture atomiche
+
+Tutti i file — configurazioni, moduli, timeline ed esportazioni — vengono salvati con una procedura atomica:
+
+1. Il contenuto viene scritto in un file temporaneo nella stessa cartella.
+2. Il file viene sincronizzato su disco.
+3. Il contenuto viene riletto e verificato.
+4. Solo se la verifica riesce, il file temporaneo viene rinominato al posto del precedente.
+
+Le verifiche dipendono dal tipo di file:
+
+- **JSON:** deve essere valido;
+- **PNG:** deve avere una firma PNG valida;
+- **Archivio `.modulor`:** deve essere apribile e contenere tutte le parti previste.
+
+Se un passaggio fallisce:
+
+- il file precedente rimane intatto;
+- il file temporaneo viene eliminato;
+- l'interfaccia non segnala il salvataggio come completato;
+- il lavoro resta disponibile in memoria.
+
+### Timeline `.modulor`
+
+Le timeline vengono salvate in archivi ZIP con estensione `.modulor`.
+
+Struttura dell'archivio:
+
+```text
+progetto.modulor
+├── manifest.json
+├── tile/
+│   └── source.png
+├── timeline/
+│   └── frames.json
+└── preview/
+    └── thumbnail.png
 ```
-npm ci
-powershell -ExecutionPolicy Bypass -File tools\package-windows.ps1
-```
-Risultato: `dist\Modulor-Windows.zip` (e `dist\Modulor\` già pronta da provare).
 
-### Su macOS
-Serve una volta sola: `xcode-select --install`, [Rust](https://rustup.rs), [Node.js](https://nodejs.org) 18+.
-```
-npm ci
-bash tools/package-macos.sh
-```
-Risultato: `dist/Modulor-macOS.zip` con `Modulor.app` universale (Intel e Apple Silicon), firmata ad-hoc.
-Per distribuirla senza l'avviso di Gatekeeper serve un account Apple Developer (firma e notarizzazione):
-aggiungi `signingIdentity` in `src-tauri/tauri.conf.json` e le credenziali come descritto nella guida di Tauri.
+La versione iniziale del formato è `formatVersion: 1`.
 
-### Durante lo sviluppo
-`npm run dev` apre l'app con l'editor ricaricabile. Dopo aver cambiato `web/Modulor.html` lancia
-`npm run sync-ui` (lo fanno già gli script di build).
+- Un progetto creato con una versione più recente viene rifiutato con una spiegazione, senza modificare il file.
+- Le conversioni dei formati precedenti vanno implementate in `MIGRATE_PROJECT`.
+- Le transizioni a scorrimento vengono salvate per nome e variante.
+- Le transizioni a maschera vengono salvate mantenendo l'ordine completo.
 
-Una build Windows funziona solo su Windows e una macOS solo su macOS: ognuna va costruita sul suo sistema
-(o con il workflow di GitHub, che usa una macchina per ciascuno).
+### Chiusura dell'applicazione
+
+La chiusura tramite **X** o `Cmd + Q` passa dall'interfaccia.
+
+Prima di chiudere, l'app:
+
+1. prova a salvare le configurazioni in sospeso;
+2. se il salvataggio non riesce, propone il recupero oppure **Chiudi senza salvare**;
+3. avvisa se il modulo o la timeline non sono stati salvati.
+
+Se l'interfaccia non risponde, l'applicazione può comunque chiudersi normalmente.
