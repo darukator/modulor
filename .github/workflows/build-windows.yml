@@ -1,48 +1,21 @@
-name: Build Modulor Windows
-
-'on':
+# Crea lo ZIP portatile per Windows. GitHub > Actions > "Build Windows" > Run workflow.
+name: Build Windows
+on:
   workflow_dispatch:
-
-permissions:
-  contents: read
-
+  push:
+    tags: ['v*']
 jobs:
-  windows:
+  build:
     runs-on: windows-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-
-      - name: Install Node dependencies
-        run: npm ci
-
-      - name: Build portable Windows package
-        run: powershell -ExecutionPolicy Bypass -File tools/package-windows.ps1
-
-      - name: Verify package exists
-        shell: pwsh
-        run: |
-          if (-not (Test-Path 'dist/Modulor-Windows.zip')) {
-            throw 'The Windows package was not created: dist/Modulor-Windows.zip'
-          }
-
-      - name: Upload Windows package
-        uses: actions/upload-artifact@v7
-        with:
-          name: Modulor-Windows
-          path: dist/Modulor-Windows.zip
-          if-no-files-found: error
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - run: powershell -ExecutionPolicy Bypass -File tools/package-windows.ps1
+      # archive: false = lo ZIP viene consegnato cosi' com'e' (niente ZIP dentro ZIP)
+      - uses: actions/upload-artifact@v7
+        with: { path: dist/Modulor-Windows.zip, archive: false }
