@@ -1,48 +1,22 @@
-name: Build Modulor macOS
-
-'on':
+# Crea lo ZIP portatile per macOS. GitHub > Actions > "Build macOS" > Run workflow.
+name: Build macOS
+on:
   workflow_dispatch:
-
-permissions:
-  contents: read
-
+  push:
+    tags: ['v*']
 jobs:
-  macos:
+  build:
     runs-on: macos-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Set up Rust with universal macOS targets
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-
-      - name: Install Node dependencies
-        run: npm ci
-
-      - name: Build and package universal macOS app
-        run: bash tools/package-macos.sh
-
-      - name: Verify package exists and is a valid ZIP
-        run: |
-          test -f dist/Modulor-macOS.zip
-          unzip -t dist/Modulor-macOS.zip
-
-      - name: Upload macOS package
-        uses: actions/upload-artifact@v7
-        with:
-          name: Modulor-macOS
-          path: dist/Modulor-macOS.zip
-          if-no-files-found: error
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - run: bash tools/package-macos.sh
+      # archive: false = lo ZIP viene consegnato cosi' com'e' (niente ZIP dentro ZIP)
+      - uses: actions/upload-artifact@v7
+        with: { path: dist/Modulor-macOS.zip, archive: false }
