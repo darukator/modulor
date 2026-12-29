@@ -31,7 +31,7 @@
     "targets": ["app"],
     "category": "GraphicsAndDesign",
     "shortDescription": "Editor di moduli, pattern e animazioni",
-    "copyright": "Ideato da Ribisch Tobias",
+    "copyright": "Ideato da Tobias Ribisch",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
