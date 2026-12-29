@@ -1,0 +1,82 @@
+MODULOR - versione desktop portatile
+
+Codice sorgente ufficiale consultabile su: https://github.com/darukator/modulor 
+
+=======================================================
+
+
+Non richiede installazione: la cartella Modulor contiene l'applicazione e gli eventuali dati. Puoi spostarla, copiarla su una chiavetta USB o trasferirla su un altro computer: Modulor individua sempre la propria cartella Library, situata accanto all'applicazione.
+
+CONTENUTO
+  Modulor.app              l'applicazione
+  Library/Tiles            i moduli salvati con "Salva modulo" (PNG)
+  Library/Configurations   i file JSON con impostazioni, scorciatoie,
+                           rotazioni salvate e transizioni personalizzate.
+                           Vengono salvati automaticamente mezzo secondo
+                           dopo ogni modifica.
+  Library/Timelines        le animazioni salvate con "Salva timeline"
+                           (file .modulor).
+  Library/Frames           i frame salvati con "Salva frames".
+
+PRIMA APERTURA
+  Fai clic destro (o Ctrl-clic) su Modulor.app > Apri > Apri.
+  Sulle versioni recenti di macOS, se questa procedura non basta:
+  Impostazioni di Sistema > Privacy e sicurezza > "Apri comunque".
+
+  Se Modulor segnala di trovarsi in una copia temporanea di sola
+  lettura: chiudi l'applicazione, trascina Modulor.app fuori dalla
+  cartella Modulor utilizzando il Finder, quindi spostala nuovamente
+  al suo interno e riaprila.
+
+DOVE METTERE LA CARTELLA
+  Scegli una posizione in cui hai i permessi di scrittura, 
+  altrimenti Modulor potrebbe non avere i permessi necessari per
+  salvare i dati.
+
+  In caso di problemi, Modulor te lo segnala e ti propone due possibilità:
+  salvare i dati in un'altra cartella (quella consigliata è la cartella dati
+  del tuo utente) oppure chiudere l'applicazione e spostare l'intera cartella
+  Modulor in una posizione diversa.
+
+  La posizione della Library attualmente utilizzata è sempre indicata
+  in Impostazioni (icona dell'ingranaggio).
+
+TIPI DI SALVATAGGIO
+  - Impostazioni e personalizzazioni: salvataggio automatico. In alto a destra
+    compare lo stato "Salvato" oppure "Non salvato". Se compare "Non salvato",
+    cliccalo per scegliere dove salvare. Le modifiche restano disponibili
+    finché l'applicazione rimane aperta.
+
+  - Salva modulo (Disegno): salva il modulo in formato PNG
+    nella cartella Library/Tiles.
+
+  - Salva timeline (Animazione): salva l'intera animazione, insieme a una
+    copia del relativo modulo, nella cartella Library/Timelines.
+    Il comando "Sfoglia libreria" permette di riaprire l'animazione esattamente
+    com'era al momento del salvataggio, anche se nel frattempo il modulo
+    originale è stato modificato.
+
+  - Esporta modulo / Esporta pattern: esporta file PNG nella cartella di
+    esportazione (di default Download), senza salvarli nella Library.
+
+  - Salva frames (Animazione): salva un PNG per ogni frame in una sottocartella
+    di Library/Frames, oppure nella cartella di esportazione, se ne hai scelta una.
+
+  Ogni file viene prima scritto in un file temporaneo e sostituisce quello
+  precedente solo quando il salvataggio è completo: un salvataggio interrotto
+  non compromette il file precedente.
+
+  Se chiudi l'applicazione mentre un modulo o una timeline non sono stati
+  salvati, Modulor ti chiede conferma prima di chiudersi.
+
+IL FORMATO .modulor
+  È un archivio ZIP che contiene:
+    manifest.json          nome, date e versione del formato
+    tile/source.png        il modulo
+    timeline/frames.json   fotogrammi, durate, rotazioni, transizioni e FPS
+    preview/thumbnail.png  immagine di anteprima
+
+
+=======================================================
+
+MODULOR - Ideato da Tobias Ribisch.

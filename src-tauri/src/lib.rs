@@ -17,7 +17,7 @@ use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
 use tauri::{Emitter, Manager, RunEvent, State};
 
-const SUBDIRS: [&str; 3] = ["Tiles", "Configurations", "Timelines"];
+const SUBDIRS: [&str; 4] = ["Tiles", "Configurations", "Timelines", "Frames"];
 const PNG_SIG: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
 static SEQ: AtomicU64 = AtomicU64::new(0);
 /// l'interfaccia è pronta a gestire la chiusura (salvataggi in sospeso, lavoro non salvato)
